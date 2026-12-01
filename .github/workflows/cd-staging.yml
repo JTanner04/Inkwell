@@ -53,4 +53,4 @@ jobs:
         run: docker run --rm -i -e BASE_URL="$APP_URL" grafana/k6:latest run - < load-tests/feed.k6.js
       - name: Notify team of deployment result
         if: always()
-        run: echo "Staging deployment of ${SHA}: ${{ job.status }}"
+        run: 'echo "Staging deployment of ${SHA}: ${{ job.status }}"'
