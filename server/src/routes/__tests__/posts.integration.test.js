@@ -12,9 +12,10 @@ test("full flow: register, publish, and browse a post", async () => {
     .send({ email: "alice@example.com", displayName: "Alice", password: "correcthorse" });
   expect(registerRes.status).toBe(201);
   const { user, accessToken } = registerRes.body;
+  expect(user).toEqual({ id: expect.any(String), displayName: "Alice" });
 
   const publishRes = await request(app).post("/api/posts").set("Authorization", `Bearer ${accessToken}`)
-    .send({ authorId: user.id, title: "Hello, Inkwell", body: "My first real post." });
+    .send({ title: "Hello, Inkwell", body: "My first real post." });
   expect(publishRes.status).toBe(201);
 
   const feedRes = await request(app).get("/api/posts?page=1");
@@ -39,6 +40,6 @@ test("a registered user can log in with the same credentials", async () => {
   const login = await request(app).post("/api/auth/login")
     .send({ email: "login@example.com", password: "correcthorse" });
   expect(login.status).toBe(200);
-  expect(login.body.user.email).toBe("login@example.com");
+  expect(login.body.user).toEqual({ id: registration.body.user.id, displayName: "Login User" });
   expect(login.body.accessToken).toEqual(expect.any(String));
 });
