@@ -13,6 +13,7 @@ const mockTokenService = {
 };
 
 const mockBcrypt = {
+  compare: jest.fn(),
   hash: jest.fn(async () => "fake-password-hash"),
 };
 
@@ -28,6 +29,7 @@ const {
   AuthService,
   EmailAlreadyRegisteredError,
   WeakPasswordError,
+  InvalidCredentialsError,
   ValidationError,
 } = await import("../auth.service.js");
 
@@ -56,7 +58,7 @@ describe("AuthService.register", () => {
     });
 
     expect(result).toEqual({
-      user: { id: "u1", email: "a@x.com", displayName: "Alice" },
+      user: { id: "u1", displayName: "Alice" },
       accessToken: "fake-access",
       refreshToken: "fake-refresh",
     });
@@ -105,5 +107,26 @@ describe("AuthService.register", () => {
     await expect(
       AuthService.register({ email: "a@x.com", displayName: "Alice", password: "correcthorse" })
     ).rejects.toBeInstanceOf(EmailAlreadyRegisteredError);
+  });
+});
+
+const privateUser = { id: "u1", displayName: "Alice", email: "a@x.com", passwordHash: "secret" };
+describe("AuthService.login", () => {
+  test("wrong password rejects with InvalidCredentialsError, not a logger crash", async () => {
+    mockUserRepository.findByEmail.mockResolvedValue(privateUser);
+    mockBcrypt.compare.mockResolvedValue(false);
+    await expect(AuthService.login({ email: privateUser.email, password: "wrong" })).rejects.toBeInstanceOf(InvalidCredentialsError);
+    expect(mockTokenService.issueTokens).not.toHaveBeenCalled();
+  });
+  test("unknown email rejects with InvalidCredentialsError", async () => {
+    mockUserRepository.findByEmail.mockResolvedValue(null);
+    await expect(AuthService.login({ email: "missing@x.com", password: "wrong" })).rejects.toBeInstanceOf(InvalidCredentialsError);
+  });
+  test("successful login returns tokens and exactly the public fields", async () => {
+    mockUserRepository.findByEmail.mockResolvedValue(privateUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    expect(await AuthService.login({ email: privateUser.email, password: "correcthorse" })).toEqual({
+      user: { id: "u1", displayName: "Alice" }, accessToken: "fake-access", refreshToken: "fake-refresh",
+    });
   });
 });

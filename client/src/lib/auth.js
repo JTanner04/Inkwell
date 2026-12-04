@@ -8,6 +8,10 @@ export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
 export const saveUser = (user) => localStorage.setItem(USER_KEY, JSON.stringify(user));
 export const getUser = () => {
   const raw = localStorage.getItem(USER_KEY);
-  return raw ? JSON.parse(raw) : null;
+  try {
+    const user = raw ? JSON.parse(raw) : null;
+    return user && typeof user.id === "string" && typeof user.displayName === "string"
+      ? { id: user.id, displayName: user.displayName } : null;
+  } catch { return null; }
 };
 export const clearUser = () => localStorage.removeItem(USER_KEY);
